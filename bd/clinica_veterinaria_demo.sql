@@ -1,0 +1,28 @@
+-- Base de demostración reconstruida para una instalación vacía.
+CREATE DATABASE IF NOT EXISTS clinica_veterinaria CHARACTER SET utf8mb4;
+USE clinica_veterinaria;
+CREATE TABLE roles(id int primary key auto_increment,rol_nombre varchar(50));
+INSERT INTO roles(rol_nombre) VALUES ('Administrador'),('Veterinario'),('Recepcionista'),('Vendedor'),('Cliente');
+CREATE TABLE especialidades(id int primary key auto_increment,nombre varchar(100));
+INSERT INTO especialidades(nombre) VALUES ('Medicina general');
+CREATE TABLE usuarios(id int primary key auto_increment,rol_id int,especialidad_id int,dni varchar(16),nombre varchar(100),apellido varchar(100),email varchar(120),password varchar(255),activo tinyint default 1,telefono varchar(20),direccion varchar(200));
+INSERT INTO usuarios(rol_id,especialidad_id,dni,nombre,apellido,email,password) SELECT id,1,concat('1000000',id),elt(id,'Ana','Luis','María','Pedro','Eva'),'Salas',concat(id,'@demo.test'),'$2y$10$koswq2AKLMQGjYqVAVH60.nq.RsZa5GxrW5uXkODD9QmX4iNyaGGW' FROM roles;
+CREATE TABLE horarios_veterinario(id int primary key auto_increment,veterinario_id int,dia_semana int,hora_inicio time,hora_fin time);
+INSERT INTO horarios_veterinario(veterinario_id,dia_semana,hora_inicio,hora_fin) SELECT 2,n,'08:00','18:00' FROM (SELECT 1 n UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7) x;
+CREATE TABLE mascotas(id int primary key auto_increment,cliente_id int,nombre varchar(120),especie varchar(50),raza varchar(60),sexo varchar(20),fecha_nacimiento date,peso_kg decimal(8,2),activo tinyint default 1);
+INSERT INTO mascotas VALUES(1,5,'Luna','Perro','Mestiza','Hembra','2023-01-01',10,1);
+CREATE TABLE citas(id int primary key auto_increment,mascota_id int,veterinario_id int,fecha date,hora time,motivo varchar(250),creada_por int,estado varchar(25) default 'Pendiente');
+INSERT INTO citas(mascota_id,veterinario_id,fecha,hora,motivo,creada_por) VALUES(1,2,curdate(),'09:00','Control',5);
+CREATE TABLE atenciones(id int primary key auto_increment,cita_id int,sintomas text,diagnostico text,tratamiento text,observaciones text,fecha_atencion datetime default current_timestamp);
+CREATE TABLE vacunas(id int primary key auto_increment,nombre varchar(80),descripcion text);
+INSERT INTO vacunas(nombre) VALUES ('Triple');
+CREATE TABLE vacunaciones(id int primary key auto_increment,mascota_id int,vacuna_id int,veterinario_id int,fecha_aplicacion date,proxima_dosis date,lote varchar(80));
+INSERT INTO vacunaciones VALUES(1,1,1,2,curdate(),null,'V01');
+CREATE TABLE productos(id int primary key auto_increment,codigo varchar(40),nombre varchar(120),descripcion text,categoria varchar(80),precio decimal(10,2),stock int,stock_minimo int,activo tinyint default 1);
+INSERT INTO productos(codigo,nombre,descripcion,categoria,precio,stock,stock_minimo) VALUES('ALI-001','Alimento perro adulto 15 kg','','Alimentos',185,20,4),('MED-001','Amoxicilina 250 mg','','Medicamentos',35.90,3,5),('ACC-001','Correa retráctil','','Accesorios',45,0,3);
+CREATE TABLE ventas(id int primary key auto_increment,cliente_id int,vendedor_id int,total decimal(10,2),fecha datetime default current_timestamp);
+CREATE TABLE detalle_venta(id int primary key auto_increment,venta_id int,producto_id int,cantidad int,precio_unitario decimal(10,2),subtotal decimal(10,2) as (cantidad*precio_unitario) stored);
+CREATE VIEW v_veterinarios AS SELECT u.id veterinario_id,concat(u.nombre,' ',u.apellido) veterinario,e.nombre especialidad FROM usuarios u JOIN especialidades e ON u.especialidad_id=e.id WHERE rol_id=2;
+CREATE VIEW v_agenda AS SELECT c.*,c.id cita_id,m.nombre mascota,m.especie,m.cliente_id,u.nombre cliente,u.telefono cliente_telefono,v.nombre veterinario FROM citas c JOIN mascotas m ON m.id=c.mascota_id JOIN usuarios u ON u.id=m.cliente_id JOIN usuarios v ON v.id=c.veterinario_id;
+CREATE VIEW v_historial_medico AS SELECT a.*,a.id atencion_id,c.motivo,c.mascota_id,c.veterinario FROM atenciones a JOIN v_agenda c ON c.cita_id=a.cita_id;
+CREATE VIEW v_carnet_vacunacion AS SELECT vc.*,v.nombre vacuna,u.nombre veterinario FROM vacunaciones vc JOIN vacunas v ON v.id=vc.vacuna_id JOIN usuarios u ON u.id=vc.veterinario_id;
